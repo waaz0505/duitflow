@@ -46,14 +46,14 @@ import {
   formatMonthLabel,
   formatDateShort,
   toISODate,
-} from './store.js?v=17';
-import { parseQuickInput } from './parser.js?v=17';
+} from './store.js?v=18';
+import { parseQuickInput } from './parser.js?v=18';
 import {
   renderCategoryDonutChart,
   renderCategoryList,
   renderSixMonthChart,
   renderMonthPaceChart,
-} from './charts.js?v=17';
+} from './charts.js?v=18';
 import {
   getSyncConfig,
   saveSyncConfig,
@@ -68,8 +68,8 @@ import {
   syncAllToSheet,
   pullFromSheet,
   buildExcelWorkbookXML,
-} from './sync.js?v=17';
-import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=17';
+} from './sync.js?v=18';
+import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=18';
 
 const now = new Date();
 const ui = {
@@ -1021,6 +1021,7 @@ function renderSettings() {
             <button type="button" class="btn-secondary" id="btn-import-json">${esc(t('btn_restore_json'))}</button>
             <button type="button" class="btn-secondary" id="btn-load-demo">${esc(t('btn_sample_data'))}</button>
           </div>
+          <button type="button" class="btn-secondary" id="btn-force-update">${esc(t('btn_check_update'))}</button>
           <button type="button" class="btn-danger" id="btn-reset-empty">${esc(t('btn_clear_all'))}</button>
           <input type="file" id="import-file-input" accept="application/json,.json" hidden />
           <div style="border-top:1px solid var(--border); padding-top:10px;">
@@ -1172,6 +1173,23 @@ function renderSettings() {
       showToast(t('toast_sample_loaded'));
       render();
     }
+  });
+
+  appMain.querySelector('#btn-force-update')?.addEventListener('click', async () => {
+    showToast(t('toast_updating'));
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch {
+      // continue to hard reload
+    }
+    location.replace(`${location.pathname}?v=${Date.now()}`);
   });
 
   appMain.querySelector('#btn-reset-empty')?.addEventListener('click', () => {
@@ -1947,8 +1965,14 @@ document.querySelectorAll('.nav-item').forEach((btn) => {
 
 const isLocalHost = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
 if ('serviceWorker' in navigator && !isLocalHost) {
+  let swReloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swReloading) return;
+    swReloading = true;
+    location.reload();
+  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
   });
 }
 

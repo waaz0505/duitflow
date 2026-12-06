@@ -1,16 +1,16 @@
-const CACHE_NAME = 'duitflow-v17';
+const CACHE_NAME = 'duitflow-v18';
 const IS_LOCAL = self.location.hostname === '127.0.0.1' || self.location.hostname === 'localhost';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/styles.css?v=17',
-  './js/i18n.js?v=17',
-  './js/store.js?v=17',
-  './js/parser.js?v=17',
-  './js/charts.js?v=17',
-  './js/sync.js?v=17',
-  './js/app.js?v=17',
+  './css/styles.css?v=18',
+  './js/i18n.js?v=18',
+  './js/store.js?v=18',
+  './js/parser.js?v=18',
+  './js/charts.js?v=18',
+  './js/sync.js?v=18',
+  './js/app.js?v=18',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -46,8 +46,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  const isHtmlNav = event.request.mode === 'navigate'
+    || url.pathname.endsWith('/')
+    || url.pathname.endsWith('/index.html');
+
+  const fetchReq = isHtmlNav
+    ? fetch(event.request, { cache: 'no-cache' })
+    : fetch(event.request);
+
   event.respondWith(
-    fetch(event.request)
+    fetchReq
       .then((response) => {
         if (response && response.status === 200) {
           const copy = response.clone();

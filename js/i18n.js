@@ -303,6 +303,9 @@ const DICT = {
     health_savings: 'Simpanan',
     health_budget: 'Bajet',
     health_bills: 'Bil Tetap',
+
+    btn_check_update: 'Muat Semula Versi Terkini',
+    toast_updating: 'Menyemak versi terkini...',
   },
   en: {
     nav_overview: 'Overview',
@@ -577,6 +580,9 @@ const DICT = {
     health_savings: 'Savings',
     health_budget: 'Budget',
     health_bills: 'Bills',
+
+    btn_check_update: 'Refresh Latest Version',
+    toast_updating: 'Checking latest version...',
   },
 };
 
