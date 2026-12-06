@@ -1,4 +1,4 @@
-import { getMonthName, getCategoryDisplayName } from './i18n.js?v=16';
+import { getMonthName, getCategoryDisplayName } from './i18n.js?v=17';
 
 const STORAGE_KEY_BASE = 'duitflow_state_v2';
 const PROFILES_KEY = 'duitflow_profiles_v1';

@@ -9,18 +9,18 @@
 }
 
 [data-theme="dark"] {
-  --bg: #0B0F0E;
-  --surface: #121817;
-  --surface-2: #192220;
-  --border: #23302D;
-  --text: #F3F5F4;
-  --text-muted: #8E9E99;
-  --text-dim: #63736E;
-  --primary-bg: #10B981;
-  --primary-fg: #071310;
-  --accent: #10B981;
-  --accent-soft: rgba(16, 185, 129, 0.16);
-  --pulse-bg: linear-gradient(145deg, #102421 0%, #141C1B 100%);
+  --bg: #0B0F17;
+  --surface: #131924;
+  --surface-2: #1B2332;
+  --border: #232D3F;
+  --text: #F3F4F6;
+  --text-muted: #8E98A8;
+  --text-dim: #647082;
+  --primary-bg: #F3F4F6;
+  --primary-fg: #0B0F17;
+  --accent: #3B82F6;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --pulse-bg: linear-gradient(135deg, #162238 0%, #111827 100%);
   --pulse-fg: #F8FAFC;
   --pulse-muted: rgba(248, 250, 252, 0.68);
   --pulse-border: rgba(255, 255, 255, 0.08);
@@ -31,27 +31,27 @@
   --expense-soft: rgba(239, 68, 68, 0.14);
   --warning: #F59E0B;
   --warning-soft: rgba(245, 158, 11, 0.14);
-  --nav-bg: rgba(18, 24, 23, 0.92);
+  --nav-bg: rgba(11, 15, 23, 0.92);
   --sheet-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
 }
 
 [data-theme="light"] {
-  --bg: #F7F6F2;
+  --bg: #F4F6FA;
   --surface: #FFFFFF;
-  --surface-2: #EFECE6;
-  --border: #E5E1D8;
-  --text: #111816;
-  --text-muted: #5F6B66;
-  --text-dim: #8E9994;
-  --primary-bg: #0D9488;
+  --surface-2: #EEF1F6;
+  --border: #E5E9F2;
+  --text: #0F172A;
+  --text-muted: #64748B;
+  --text-dim: #94A3B8;
+  --primary-bg: #0F172A;
   --primary-fg: #FFFFFF;
-  --accent: #0D9488;
-  --accent-soft: rgba(13, 148, 136, 0.1);
-  --pulse-bg: linear-gradient(145deg, #0D1F1D 0%, #132F2B 100%);
+  --accent: #2563EB;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --pulse-bg: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
   --pulse-fg: #FFFFFF;
   --pulse-muted: rgba(255, 255, 255, 0.72);
   --pulse-border: rgba(255, 255, 255, 0.12);
-  --card-shadow: 0 1px 3px rgba(17, 24, 22, 0.04);
+  --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   --income: #059669;
   --income-soft: rgba(5, 150, 105, 0.1);
   --expense: #DC2626;
@@ -59,7 +59,7 @@
   --warning: #D97706;
   --warning-soft: rgba(217, 119, 6, 0.11);
   --nav-bg: rgba(255, 255, 255, 0.94);
-  --sheet-shadow: 0 -10px 30px rgba(17, 24, 22, 0.12);
+  --sheet-shadow: 0 -10px 30px rgba(15, 23, 42, 0.12);
 }
 
 * {
@@ -270,7 +270,7 @@ button {
   font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.28);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.32);
   transition: transform 0.12s ease;
 }
 
@@ -435,7 +435,7 @@ button {
 .ratio-fill {
   height: 100%;
   border-radius: var(--radius-full);
-  background: #10B981;
+  background: var(--accent);
   transition: width 0.25s ease;
 }
 

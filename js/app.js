@@ -46,14 +46,14 @@ import {
   formatMonthLabel,
   formatDateShort,
   toISODate,
-} from './store.js?v=16';
-import { parseQuickInput } from './parser.js?v=16';
+} from './store.js?v=17';
+import { parseQuickInput } from './parser.js?v=17';
 import {
   renderCategoryDonutChart,
   renderCategoryList,
   renderSixMonthChart,
   renderMonthPaceChart,
-} from './charts.js?v=16';
+} from './charts.js?v=17';
 import {
   getSyncConfig,
   saveSyncConfig,
@@ -68,8 +68,8 @@ import {
   syncAllToSheet,
   pullFromSheet,
   buildExcelWorkbookXML,
-} from './sync.js?v=16';
-import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=16';
+} from './sync.js?v=17';
+import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=17';
 
 const now = new Date();
 const ui = {
@@ -134,7 +134,7 @@ function applyTheme() {
   const { theme } = getState();
   document.documentElement.setAttribute('data-theme', theme);
   if (metaTheme) {
-    metaTheme.setAttribute('content', theme === 'dark' ? '#0B0F0E' : '#F7F6F2');
+    metaTheme.setAttribute('content', theme === 'dark' ? '#0B0F17' : '#F4F6FA');
   }
   updateSyncPill();
 }
