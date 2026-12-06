@@ -1,4 +1,4 @@
-import { getMonthName, getCategoryDisplayName } from './i18n.js?v=15';
+import { getMonthName, getCategoryDisplayName } from './i18n.js?v=16';
 
 const STORAGE_KEY_BASE = 'duitflow_state_v2';
 const PROFILES_KEY = 'duitflow_profiles_v1';
@@ -488,6 +488,121 @@ export function getTotalBudgetOverview(year, month) {
     remaining: totalLimit - totalSpent,
     pct,
     count: list.length,
+  };
+}
+
+export function getSafeToSpendToday(year, month) {
+  const now = new Date();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  let remainingDays = 1;
+  if (now.getFullYear() === year && now.getMonth() === month) {
+    remainingDays = Math.max(1, daysInMonth - now.getDate() + 1);
+  } else if (year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth())) {
+    remainingDays = daysInMonth;
+  }
+
+  const commitments = getCommitmentsStatus(year, month);
+  const unpaid = commitments.filter((c) => !c.paid);
+  const allUnpaidBills = unpaid.reduce((s, c) => s + (Number(c.amount) || 0), 0);
+  const unbudgetedUnpaidBills = unpaid
+    .filter((c) => !(c.categoryId in state.budgets))
+    .reduce((s, c) => s + (Number(c.amount) || 0), 0);
+
+  const budgetOverview = getTotalBudgetOverview(year, month);
+  const summary = getMonthSummary(year, month);
+
+  let source = 'none';
+  let pool = 0;
+  if (budgetOverview.count > 0) {
+    source = 'budget';
+    pool = budgetOverview.remaining - unbudgetedUnpaidBills;
+  } else if (summary.income > 0) {
+    source = 'income';
+    pool = summary.income - summary.expense - allUnpaidBills;
+  }
+
+  return {
+    dailySafe: source === 'none' ? 0 : Math.max(0, pool / remainingDays),
+    pool,
+    remainingDays,
+    source,
+    isOver: source !== 'none' && pool < 0,
+  };
+}
+
+export function getCashflowHealthScore(year, month) {
+  const summary = getMonthSummary(year, month);
+  const prev = getPreviousMonthSummary(year, month);
+  const budgets = getBudgetStatus(year, month);
+  const commitments = getCommitmentsStatus(year, month);
+
+  const hasData = summary.income > 0 || summary.expense > 0;
+  if (!hasData) {
+    return {
+      hasData: false,
+      score: 0,
+      grade: '—',
+      savingsPts: 0,
+      budgetPts: 0,
+      billsPts: 0,
+      insightKey: 'health_empty',
+      insightVars: {},
+    };
+  }
+
+  let savingsPts = 0;
+  if (summary.income > 0) {
+    const ratio = Math.max(0, Math.min(1, summary.net / summary.income));
+    savingsPts = Math.round(Math.min(45, (ratio / 0.3) * 45));
+  }
+
+  let budgetPts = 0;
+  if (budgets.length > 0) {
+    const withinCount = budgets.filter((b) => b.pct <= 100).length;
+    const penalty = budgets.some((b) => b.pct >= 100) ? 0.85 : budgets.some((b) => b.pct >= 80) ? 0.95 : 1;
+    budgetPts = Math.round((withinCount / budgets.length) * 35 * penalty);
+  } else {
+    budgetPts = summary.income >= summary.expense ? 25 : 10;
+  }
+
+  let billsPts = 20;
+  if (commitments.length > 0) {
+    const paidCount = commitments.filter((c) => c.paid).length;
+    const overdueCount = commitments.filter((c) => !c.paid && c.isOverdue).length;
+    const raw = Math.round((paidCount / commitments.length) * 20) - overdueCount * 5;
+    billsPts = Math.max(0, Math.min(20, raw));
+  }
+
+  const score = Math.max(0, Math.min(100, savingsPts + budgetPts + billsPts));
+  const grade = score >= 90 ? 'A+' : score >= 80 ? 'A' : score >= 70 ? 'B' : score >= 55 ? 'C' : 'D';
+
+  let insightKey = 'health_insight_steady';
+  let insightVars = {};
+  if (summary.net < 0) {
+    insightKey = 'health_insight_deficit';
+  } else if (budgets.some((b) => b.pct >= 80)) {
+    insightKey = 'health_insight_budget_warn';
+  } else if (prev.expense > 0 && summary.expense > 0 && summary.expense < prev.expense) {
+    const pctLower = Math.round(((prev.expense - summary.expense) / prev.expense) * 100);
+    if (pctLower >= 5) {
+      insightKey = 'health_insight_lower_spend';
+      insightVars = { pct: pctLower };
+    } else if (score >= 80) {
+      insightKey = 'health_insight_strong';
+    }
+  } else if (score >= 80) {
+    insightKey = 'health_insight_strong';
+  }
+
+  return {
+    hasData: true,
+    score,
+    grade,
+    savingsPts,
+    budgetPts,
+    billsPts,
+    insightKey,
+    insightVars,
   };
 }
 

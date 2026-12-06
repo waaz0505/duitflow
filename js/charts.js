@@ -1,5 +1,5 @@
-import { formatRM } from './store.js?v=15';
-import { t } from './i18n.js?v=15';
+import { formatRM } from './store.js?v=16';
+import { t } from './i18n.js?v=16';
 
 function escapeHtml(str) {
   return String(str ?? '')

@@ -12,6 +12,8 @@ import {
   getChannelFlow,
   getBudgetStatus,
   getTotalBudgetOverview,
+  getSafeToSpendToday,
+  getCashflowHealthScore,
   getCommitmentsStatus,
   getCumulativeBurnSeries,
   getFilteredSixMonthTrend,
@@ -44,14 +46,14 @@ import {
   formatMonthLabel,
   formatDateShort,
   toISODate,
-} from './store.js?v=15';
-import { parseQuickInput } from './parser.js?v=15';
+} from './store.js?v=16';
+import { parseQuickInput } from './parser.js?v=16';
 import {
   renderCategoryDonutChart,
   renderCategoryList,
   renderSixMonthChart,
   renderMonthPaceChart,
-} from './charts.js?v=15';
+} from './charts.js?v=16';
 import {
   getSyncConfig,
   saveSyncConfig,
@@ -66,8 +68,8 @@ import {
   syncAllToSheet,
   pullFromSheet,
   buildExcelWorkbookXML,
-} from './sync.js?v=15';
-import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=15';
+} from './sync.js?v=16';
+import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=16';
 
 const now = new Date();
 const ui = {
@@ -132,7 +134,7 @@ function applyTheme() {
   const { theme } = getState();
   document.documentElement.setAttribute('data-theme', theme);
   if (metaTheme) {
-    metaTheme.setAttribute('content', theme === 'dark' ? '#0B0F17' : '#F4F6FA');
+    metaTheme.setAttribute('content', theme === 'dark' ? '#0B0F0E' : '#F7F6F2');
   }
   updateSyncPill();
 }
@@ -308,8 +310,9 @@ function renderDashboard() {
   }
   const net = income - expense;
   const savingsRate = income > 0 ? Math.round((net / income) * 100) : 0;
-  const prev = getPreviousMonthSummary(ui.year, ui.month, ui.filterChannelId);
-  const budgetOverview = getTotalBudgetOverview(ui.year, ui.month);
+  const spentPct = income > 0 ? Math.round((expense / income) * 100) : 0;
+  const ratioWidth = income > 0 ? Math.min(100, spentPct) : 0;
+  const safeToday = getSafeToSpendToday(ui.year, ui.month);
   const commitments = getCommitmentsStatus(ui.year, ui.month);
   const channelFlows = getChannelFlow(ui.year, ui.month);
 
@@ -385,74 +388,61 @@ function renderDashboard() {
     </div>
   `;
 
+  const safeSubText = safeToday.source === 'none'
+    ? t('safe_setup_hint')
+    : safeToday.isOver
+      ? t('safe_over_limit', { amount: formatRM(Math.abs(safeToday.pool), hideBalances) })
+      : t(safeToday.source === 'budget' ? 'safe_based_budget' : 'safe_based_income');
+
   appMain.innerHTML = `
     <div class="top-controls">
       ${renderMonthSwitcherHtml()}
       <span class="text-muted" style="font-size:0.76rem; font-weight:600;">${esc(activeWallet ? activeWallet.name : getActiveProfile().name)}</span>
     </div>
 
-    <section class="hero-card">
-      <div class="hero-top">
-        <span class="hero-label">${esc(t('net_cash_flow'))} · ${net >= 0 ? esc(t('surplus')) : esc(t('deficit'))}</span>
-        <button type="button" class="hero-eye-btn" id="btn-toggle-privacy" aria-label="${esc(t('aria_toggle_privacy'))}">
+    <section class="pulse-card">
+      <div class="pulse-top">
+        <span class="pulse-label">${esc(t('cash_pulse'))} · ${net >= 0 ? esc(t('surplus')) : esc(t('deficit'))}</span>
+        <button type="button" class="pulse-eye-btn" id="btn-toggle-privacy" aria-label="${esc(t('aria_toggle_privacy'))}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${eyeSvg}</svg>
         </button>
       </div>
-      <div class="hero-value num ${net > 0 ? 'is-income' : net < 0 ? 'is-expense' : ''}">${formatRM(net, hideBalances, true)}</div>
-      <div class="hero-meta num">
-        <span>${esc(t('avg_per_day', { amount: formatRM(avgPerDay, hideBalances) }))}</span>
-        <span>${esc(t('records_count', { count: channelTxs.length }))}</span>
+      <div class="pulse-value num ${net > 0 ? 'is-income' : net < 0 ? 'is-expense' : ''}">${formatRM(net, hideBalances, true)}</div>
+      <div class="ratio-wrap">
+        <div class="ratio-track">
+          <div class="ratio-fill ${spentPct > 95 ? 'danger' : spentPct > 75 ? 'warn' : ''}" style="width:${ratioWidth}%;"></div>
+        </div>
+        <div class="ratio-caption num">${income > 0 ? esc(t('spent_ratio', { pct: spentPct })) : esc(t('no_income_ratio'))}</div>
+      </div>
+      <div class="pulse-metrics">
+        <div>
+          <div class="pulse-metric-label">${esc(t('kpi_income'))}</div>
+          <div class="pulse-metric-val num is-in">${formatRM(income, hideBalances)}</div>
+        </div>
+        <div>
+          <div class="pulse-metric-label">${esc(t('kpi_expenses'))}</div>
+          <div class="pulse-metric-val num is-out">${formatRM(expense, hideBalances)}</div>
+        </div>
+        <div>
+          <div class="pulse-metric-label">${esc(t('kpi_savings_rate'))}</div>
+          <div class="pulse-metric-val num ${savingsRate >= 0 ? 'is-in' : 'is-out'}">${income > 0 ? `${savingsRate}%` : '0%'}</div>
+        </div>
       </div>
     </section>
+
+    <button type="button" class="safe-card ${safeToday.isOver ? 'is-over' : ''}" id="btn-safe-setup">
+      <div style="min-width:0;">
+        <div class="safe-title">${esc(t('safe_to_spend_title'))} · <span class="text-muted num" style="font-weight:500;">${esc(t('safe_days_left', { days: safeToday.remainingDays }))}</span></div>
+        <div class="safe-sub">${esc(safeSubText)}</div>
+      </div>
+      <div class="safe-right num">
+        ${safeToday.source === 'none'
+          ? '<span class="safe-amount">—</span>'
+          : `<span class="safe-amount">${formatRM(safeToday.dailySafe, hideBalances)}</span><span class="safe-unit">${esc(t('safe_per_day'))}</span>`}
+      </div>
+    </button>
 
     ${accountStripHtml}
-
-    <section class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-head">
-          <span>${esc(t('kpi_income'))}</span>
-          <span class="dot" style="background:var(--income);"></span>
-        </div>
-        <div class="kpi-val num text-income">${formatRM(income, hideBalances)}</div>
-        ${renderDeltaPill(income, prev.income, false)}
-      </div>
-
-      <div class="kpi-card">
-        <div class="kpi-head">
-          <span>${esc(t('kpi_expenses'))}</span>
-          <span class="dot" style="background:var(--expense);"></span>
-        </div>
-        <div class="kpi-val num text-expense">${formatRM(expense, hideBalances)}</div>
-        ${renderDeltaPill(expense, prev.expense, true)}
-      </div>
-
-      <button type="button" class="kpi-card" id="kpi-budget-card">
-        <div class="kpi-head">
-          <span>${esc(t('kpi_budget_left'))}</span>
-          <span class="dot" style="background:var(--accent);"></span>
-        </div>
-        <div class="kpi-val num">${budgetOverview.count > 0 ? formatRM(budgetOverview.remaining, hideBalances) : '—'}</div>
-        <div class="kpi-sub num">${budgetOverview.count > 0
-          ? esc(t('of_planned', { amount: formatRM(budgetOverview.totalLimit, hideBalances) }))
-          : esc(t('no_budget_short'))}</div>
-        ${budgetOverview.count > 0 ? `
-          <div class="progress-track" style="margin-top:2px; height:4px;">
-            <div class="progress-fill ${budgetOverview.pct >= 100 ? 'danger' : budgetOverview.pct >= 80 ? 'warning' : ''}" style="width:${Math.min(100, budgetOverview.pct)}%"></div>
-          </div>
-        ` : ''}
-      </button>
-
-      <div class="kpi-card">
-        <div class="kpi-head">
-          <span>${esc(t('kpi_savings_rate'))}</span>
-          <span class="dot" style="background:var(--income);"></span>
-        </div>
-        <div class="kpi-val num ${savingsRate >= 0 ? 'text-income' : 'text-expense'}">${income > 0 ? `${savingsRate}%` : '0%'}</div>
-        <div class="kpi-sub num">${net >= 0
-          ? esc(t('net_saved', { amount: formatRM(net, hideBalances) }))
-          : esc(t('net_deficit', { amount: formatRM(Math.abs(net), hideBalances) }))}</div>
-      </div>
-    </section>
 
     <section class="card">
       <div class="section-head">
@@ -514,7 +504,7 @@ function renderDashboard() {
     render();
   });
 
-  appMain.querySelector('#kpi-budget-card')?.addEventListener('click', () => {
+  appMain.querySelector('#btn-safe-setup')?.addEventListener('click', () => {
     ui.moneySubTab = 'budgets';
     setActiveTab('money');
   });
@@ -798,6 +788,11 @@ function renderAnalytics() {
   const trend = getFilteredSixMonthTrend(ui.year, ui.month, filters);
   const burnData = getCumulativeBurnSeries(ui.year, ui.month, filters);
   const channelFlows = getChannelFlow(ui.year, ui.month);
+  const health = getCashflowHealthScore(ui.year, ui.month);
+  const hRadius = 32;
+  const hCirc = 2 * Math.PI * hRadius;
+  const hStroke = !health.hasData ? 'var(--text-dim)' : health.score >= 80 ? '#10B981' : health.score >= 55 ? '#F59E0B' : '#EF4444';
+  const hLen = health.hasData ? Math.max(4, (health.score / 100) * hCirc) : 0;
 
   appMain.innerHTML = `
     <div class="top-controls">
@@ -807,6 +802,30 @@ function renderAnalytics() {
         ${wallets.map((w) => `<option value="${esc(w.id)}" ${ui.filterChannelId === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
       </select>
     </div>
+
+    <section class="card health-card">
+      <div class="health-ring-wrap">
+        <svg viewBox="0 0 80 80" style="display:block; width:100%; height:auto;" role="img" aria-label="${esc(t('health_title'))}">
+          <circle cx="40" cy="40" r="${hRadius}" fill="none" stroke="var(--surface-2)" stroke-width="7" />
+          ${health.hasData ? `<circle cx="40" cy="40" r="${hRadius}" fill="none" stroke="${hStroke}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${hLen.toFixed(2)} ${(hCirc - hLen).toFixed(2)}" transform="rotate(-90 40 40)" />` : ''}
+        </svg>
+        <div class="health-ring-center">
+          <div class="health-grade num">${esc(health.grade)}</div>
+          <div class="health-score-num num">${health.hasData ? `${health.score}/100` : '—'}</div>
+        </div>
+      </div>
+      <div class="health-body">
+        <h2 class="section-title">${esc(t('health_title'))}</h2>
+        <div class="health-insight">${esc(t(health.insightKey, health.insightVars))}</div>
+        ${health.hasData ? `
+          <div class="health-pills num">
+            <span class="health-pill">${esc(t('health_savings'))} ${health.savingsPts}/45</span>
+            <span class="health-pill">${esc(t('health_budget'))} ${health.budgetPts}/35</span>
+            <span class="health-pill">${esc(t('health_bills'))} ${health.billsPts}/20</span>
+          </div>
+        ` : ''}
+      </div>
+    </section>
 
     <div class="dash-grid">
       <section class="card">
@@ -1190,6 +1209,14 @@ function openTransactionSheet(existingTx = null) {
       </div>
 
       <form id="tx-form" class="form-stack">
+        ${!isEdit ? `
+          <div class="quick-log-box">
+            <label class="field-label" for="tx-quick-input" style="margin-bottom:0;">${esc(t('quick_log_label'))}</label>
+            <input type="text" class="input" id="tx-quick-input" placeholder="${esc(t('quick_log_placeholder'))}" autocomplete="off" style="background:var(--surface);" />
+            <div class="quick-log-preview" id="tx-quick-preview" hidden></div>
+          </div>
+        ` : ''}
+
         <div class="amount-box">
           <span class="amount-prefix">RM</span>
           <input type="number" step="0.01" min="0.01" inputmode="decimal" class="amount-input-lg num ${txType === 'income' ? 'text-income' : 'text-expense'}" id="tx-amount" required value="${existingTx?.amount ? Number(existingTx.amount) : ''}" placeholder="0.00" />
@@ -1276,6 +1303,56 @@ function openTransactionSheet(existingTx = null) {
     });
 
     if (!isEdit) {
+      const quickInput = sheet.querySelector('#tx-quick-input');
+      const quickPreview = sheet.querySelector('#tx-quick-preview');
+
+      quickInput?.addEventListener('input', () => {
+        const raw = quickInput.value.trim();
+        if (!raw) {
+          if (quickPreview) quickPreview.hidden = true;
+          return;
+        }
+        const parsed = parseQuickInput(raw, wallets, categories);
+        txType = parsed.type;
+        sheet.querySelectorAll('[data-tx-type]').forEach((x) => x.classList.toggle('active', x.dataset.txType === txType));
+        amtInput.classList.toggle('text-income', txType === 'income');
+        amtInput.classList.toggle('text-expense', txType !== 'income');
+
+        if (parsed.amount > 0) {
+          amtInput.value = parsed.amount;
+        }
+        if (parsed.note) {
+          noteInput.value = parsed.note;
+        }
+        if (parsed.walletId) {
+          selectedWalletId = parsed.walletId;
+          sheet.querySelectorAll('[data-w-id]').forEach((x) => x.classList.toggle('active', x.dataset.wId === selectedWalletId));
+        }
+        if (parsed.categoryId) {
+          selectedCatId = parsed.categoryId;
+        }
+        syncCategories();
+
+        if (quickPreview) {
+          const catObj = getCategoryById(selectedCatId);
+          const wObj = getWalletById(selectedWalletId);
+          quickPreview.hidden = false;
+          quickPreview.textContent = t('quick_log_parsed', {
+            type: txType === 'income' ? t('tx_type_income') : t('tx_type_expense'),
+            amount: parsed.amount > 0 ? formatRM(parsed.amount, false) : '—',
+            cat: getCategoryDisplayName(catObj),
+            wallet: wObj?.name || '',
+          });
+        }
+      });
+
+      quickInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && parseFloat(amtInput.value) > 0) {
+          e.preventDefault();
+          sheet.querySelector('#tx-form').requestSubmit();
+        }
+      });
+
       noteInput.addEventListener('input', () => {
         if (manualCatTouched || !noteInput.value.trim()) return;
         const parsed = parseQuickInput(`${noteInput.value} 1`, wallets, categories);
@@ -1287,7 +1364,7 @@ function openTransactionSheet(existingTx = null) {
           }
         }
       });
-      setTimeout(() => amtInput.focus(), 60);
+      setTimeout(() => (quickInput || amtInput).focus(), 60);
     }
 
     sheet.querySelector('#tx-form').addEventListener('submit', (e) => {
