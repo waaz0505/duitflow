@@ -16,7 +16,7 @@ import {
   getCashflowHealthScore,
   getCommitmentsStatus,
   getCumulativeBurnSeries,
-  getFilteredSixMonthTrend,
+  getFilteredMonthlyTrend,
   mergePulledTransactions,
   getProfiles,
   getActiveProfile,
@@ -46,14 +46,14 @@ import {
   formatMonthLabel,
   formatDateShort,
   toISODate,
-} from './store.js?v=18';
-import { parseQuickInput } from './parser.js?v=18';
+} from './store.js?v=19';
+import { parseQuickInput } from './parser.js?v=19';
 import {
   renderCategoryDonutChart,
   renderCategoryList,
   renderSixMonthChart,
   renderMonthPaceChart,
-} from './charts.js?v=18';
+} from './charts.js?v=19';
 import {
   getSyncConfig,
   saveSyncConfig,
@@ -68,8 +68,8 @@ import {
   syncAllToSheet,
   pullFromSheet,
   buildExcelWorkbookXML,
-} from './sync.js?v=18';
-import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=18';
+} from './sync.js?v=19';
+import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=19';
 
 const now = new Date();
 const ui = {
@@ -785,7 +785,7 @@ function renderAnalytics() {
     .sort((a, b) => b.amount - a.amount);
 
   const filters = { walletId: ui.filterChannelId };
-  const trend = getFilteredSixMonthTrend(ui.year, ui.month, filters);
+  const trend = getFilteredMonthlyTrend(ui.year, ui.month, filters, 12);
   const burnData = getCumulativeBurnSeries(ui.year, ui.month, filters);
   const channelFlows = getChannelFlow(ui.year, ui.month);
   const health = getCashflowHealthScore(ui.year, ui.month);

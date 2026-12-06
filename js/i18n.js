@@ -49,7 +49,7 @@ const DICT = {
     aria_next_month: 'Bulan seterusnya',
     aria_toggle_privacy: 'Sorok atau papar jumlah',
     aria_close: 'Tutup',
-    aria_chart_6m: 'Graf aliran tunai 6 bulan',
+    aria_chart_6m: 'Graf aliran tunai 12 bulan',
     aria_chart_pace: 'Perbandingan belanja bulan ini',
     aria_donut: 'Carta pecahan perbelanjaan',
 
@@ -93,7 +93,7 @@ const DICT = {
     no_cashflow_yet: 'Tiada data aliran tunai lagi.',
     chart_in: 'Masuk',
     chart_out: 'Keluar',
-    tap_month: 'Ketik bulan',
+    tap_month: 'Leret & ketik bulan',
     day_range: 'Hari 1–{days}',
     day_num: 'Hari {day}',
     pace_zero: 'Jumlah hari ke-{day}: {amount}',
@@ -126,7 +126,7 @@ const DICT = {
     where_money_goes: 'Ke Mana Duit Pergi',
     tap_category: 'Ketik kategori',
     cashflow_chart: 'Graf Aliran Tunai',
-    tab_6months: '6 Bulan',
+    tab_6months: '12 Bulan',
     tab_this_month: 'Bulan Ini',
     flow_by_account: 'Aliran Mengikut Akaun',
 
@@ -326,7 +326,7 @@ const DICT = {
     aria_next_month: 'Next month',
     aria_toggle_privacy: 'Hide or show amounts',
     aria_close: 'Close',
-    aria_chart_6m: '6-month cash flow chart',
+    aria_chart_6m: '12-month cash flow chart',
     aria_chart_pace: 'Monthly spending pace chart',
     aria_donut: 'Expense breakdown donut chart',
 
@@ -370,7 +370,7 @@ const DICT = {
     no_cashflow_yet: 'No cash flow data yet.',
     chart_in: 'In',
     chart_out: 'Out',
-    tap_month: 'Tap month',
+    tap_month: 'Slide & tap month',
     day_range: 'Days 1–{days}',
     day_num: 'Day {day}',
     pace_zero: 'Day {day} total: {amount}',
@@ -403,7 +403,7 @@ const DICT = {
     where_money_goes: 'Expense Breakdown',
     tap_category: 'Tap category',
     cashflow_chart: 'Cash Flow Trend',
-    tab_6months: '6 Months',
+    tab_6months: '12 Months',
     tab_this_month: 'This Month',
     flow_by_account: 'Flow by Account',
 

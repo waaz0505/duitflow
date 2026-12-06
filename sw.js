@@ -1,16 +1,16 @@
-const CACHE_NAME = 'duitflow-v18';
+const CACHE_NAME = 'duitflow-v19';
 const IS_LOCAL = self.location.hostname === '127.0.0.1' || self.location.hostname === 'localhost';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/styles.css?v=18',
-  './js/i18n.js?v=18',
-  './js/store.js?v=18',
-  './js/parser.js?v=18',
-  './js/charts.js?v=18',
-  './js/sync.js?v=18',
-  './js/app.js?v=18',
+  './css/styles.css?v=19',
+  './js/i18n.js?v=19',
+  './js/store.js?v=19',
+  './js/parser.js?v=19',
+  './js/charts.js?v=19',
+  './js/sync.js?v=19',
+  './js/app.js?v=19',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

@@ -1,4 +1,4 @@
-import { getMonthName, getCategoryDisplayName } from './i18n.js?v=18';
+import { getMonthName, getCategoryDisplayName } from './i18n.js?v=19';
 
 const STORAGE_KEY_BASE = 'duitflow_state_v2';
 const PROFILES_KEY = 'duitflow_profiles_v1';
@@ -1126,9 +1126,9 @@ export function getDayOfWeekSpending(txs) {
   return { buckets, peak };
 }
 
-export function getFilteredSixMonthTrend(year, month, filters = {}) {
+export function getFilteredMonthlyTrend(year, month, filters = {}, count = 12) {
   const result = [];
-  for (let i = -5; i <= 0; i++) {
+  for (let i = -(count - 1); i <= 0; i++) {
     const mInfo = shiftMonth(year, month, i);
     const txs = filterBySlicers(getMonthTransactions(mInfo.year, mInfo.month), filters);
     let income = 0;
@@ -1147,6 +1147,10 @@ export function getFilteredSixMonthTrend(year, month, filters = {}) {
     });
   }
   return result;
+}
+
+export function getFilteredSixMonthTrend(year, month, filters = {}) {
+  return getFilteredMonthlyTrend(year, month, filters, 6);
 }
 
 export function mergePulledTransactions(sheetRows = []) {

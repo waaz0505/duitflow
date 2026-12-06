@@ -1,5 +1,5 @@
-import { formatRM } from './store.js?v=18';
-import { t } from './i18n.js?v=18';
+import { formatRM } from './store.js?v=19';
+import { t } from './i18n.js?v=19';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -143,12 +143,13 @@ export function renderSixMonthChart(container, monthsData, hideBalances = false)
   }
 
   const maxVal = Math.max(100, ...monthsData.flatMap((m) => [m.income, m.expense]));
-  const W = 360;
-  const H = 164;
+  const H = 168;
   const padL = 8;
   const padR = 8;
   const padT = 12;
   const padB = 26;
+  const colW = 54;
+  const W = Math.max(360, padL + padR + monthsData.length * colW);
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const groupW = plotW / monthsData.length;
@@ -166,13 +167,14 @@ export function renderSixMonthChart(container, monthsData, hideBalances = false)
     const incY = padT + plotH - incH;
     const expY = padT + plotH - expH;
     const isLast = idx === monthsData.length - 1;
+    const axisLabel = (m.month === 0 || idx === 0) ? `${m.label} '${String(m.year).slice(-2)}` : m.label;
 
     return `
       <g class="cf-bar-group" data-idx="${idx}" style="cursor:pointer;">
         <rect x="${(cx - groupW / 2 + 2).toFixed(1)}" y="${padT}" width="${(groupW - 4).toFixed(1)}" height="${plotH + 18}" rx="6" fill="currentColor" fill-opacity="${isLast ? '0.04' : '0'}" />
         <rect x="${(cx - barW - 2).toFixed(1)}" y="${incY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, incH).toFixed(1)}" rx="3" fill="#22C55E" />
         <rect x="${(cx + 2).toFixed(1)}" y="${expY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(2, expH).toFixed(1)}" rx="3" fill="#EF4444" />
-        <text x="${cx.toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="11" font-weight="${isLast ? '600' : '400'}" fill="currentColor" fill-opacity="${isLast ? '0.95' : '0.55'}">${escapeHtml(m.label)}</text>
+        <text x="${cx.toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="11" font-weight="${isLast ? '600' : '400'}" fill="currentColor" fill-opacity="${isLast ? '0.95' : '0.55'}">${escapeHtml(axisLabel)}</text>
       </g>
     `;
   }).join('');
@@ -192,13 +194,23 @@ export function renderSixMonthChart(container, monthsData, hideBalances = false)
       </div>
       <span>${escapeHtml(t('tap_month'))}</span>
     </div>
-    <svg viewBox="0 0 ${W} ${H}" style="display:block; width:100%; height:auto;" role="img" aria-label="${escapeHtml(t('aria_chart_6m'))}">
-      ${gridLines}
-      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="currentColor" stroke-opacity="0.14" />
-      ${groups}
-    </svg>
+    <div class="chart-scroll" id="cf-chart-scroll">
+      <svg viewBox="0 0 ${W} ${H}" style="display:block; width:${W}px; min-width:100%; height:${H}px;" role="img" aria-label="${escapeHtml(t('aria_chart_6m'))}">
+        ${gridLines}
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="currentColor" stroke-opacity="0.14" />
+        ${groups}
+      </svg>
+    </div>
     <div class="chart-note" id="cf-chart-detail">${renderNote(defaultMonth)}</div>
   `;
+
+  const scrollEl = container.querySelector('#cf-chart-scroll');
+  if (scrollEl) {
+    scrollEl.scrollLeft = scrollEl.scrollWidth;
+    requestAnimationFrame(() => {
+      scrollEl.scrollLeft = scrollEl.scrollWidth;
+    });
+  }
 
   const detailBox = container.querySelector('#cf-chart-detail');
   container.querySelectorAll('.cf-bar-group').forEach((g) => {
