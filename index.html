@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>DuitFlow</title>
 
-  <meta name="theme-color" content="#0E1013" id="meta-theme-color" />
+  <meta name="theme-color" content="#0B0F17" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="DuitFlow" />
@@ -34,14 +34,14 @@
       });
     }
   </script>
-  <link rel="stylesheet" href="./css/styles.css?v=13" />
+  <link rel="stylesheet" href="./css/styles.css?v=14" />
 </head>
 <body>
   <div class="app-shell">
     <header class="app-header">
       <div class="brand-wrap">
         <div class="brand-title">DuitFlow</div>
-        <button type="button" class="profile-btn" id="btn-switch-profile" aria-label="Tukar ruang cash flow">
+        <button type="button" class="profile-btn" id="btn-switch-profile" aria-label="Tukar ruang aliran tunai">
           <span class="dot" id="active-profile-dot" style="background:#22C55E;"></span>
           <span id="active-profile-name">Peribadi</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
@@ -50,13 +50,13 @@
 
       <div class="header-actions">
         <span id="sync-pill" class="sync-pill" hidden></span>
+        <button type="button" class="lang-pill" id="btn-toggle-lang" aria-label="Tukar bahasa (BM / EN)">BM</button>
         <button type="button" class="icon-btn" id="btn-toggle-theme" aria-label="Tukar tema" title="Tukar tema">
-          <svg id="icon-theme" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="icon-theme" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
           </svg>
         </button>
-        <button type="button" class="btn-add-top" id="btn-open-quick-add">+ Catat</button>
       </div>
     </header>
 
@@ -65,33 +65,44 @@
     <nav class="bottom-nav" aria-label="Navigasi utama">
       <button type="button" class="nav-item active" data-tab="dashboard">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 3v18h18" />
-          <path d="m19 9-5 5-4-4-3 3" />
+          <rect x="3" y="3" width="7" height="9" rx="2" />
+          <rect x="14" y="3" width="7" height="5" rx="2" />
+          <rect x="14" y="12" width="7" height="9" rx="2" />
+          <rect x="3" y="16" width="7" height="5" rx="2" />
         </svg>
-        <span>Utama</span>
+        <span data-i18n="nav_overview">Utama</span>
       </button>
 
-      <button type="button" class="nav-item" data-tab="records">
+      <button type="button" class="nav-item" data-tab="money">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+          <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5" />
+          <path d="M17 14h.01" />
         </svg>
-        <span>Rekod</span>
+        <span data-i18n="nav_money">Kewangan</span>
       </button>
 
-      <button type="button" class="nav-item" data-tab="budgets">
+      <div class="nav-fab-slot">
+        <button type="button" class="nav-fab" id="btn-open-quick-add" aria-label="Catat transaksi baru">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" class="nav-item" data-tab="analytics">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" />
+          <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+          <path d="M22 12A10 10 0 0 0 12 2v10z" />
         </svg>
-        <span>Bajet</span>
+        <span data-i18n="nav_analytics">Analitik</span>
       </button>
 
-      <button type="button" class="nav-item" data-tab="channels">
+      <button type="button" class="nav-item" data-tab="settings">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
         </svg>
-        <span>Tetapan</span>
+        <span data-i18n="nav_settings">Tetapan</span>
       </button>
     </nav>
   </div>
@@ -99,6 +110,6 @@
   <div id="modal-root" class="modal-root" hidden></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=13"></script>
+  <script type="module" src="./js/app.js?v=14"></script>
 </body>
 </html>

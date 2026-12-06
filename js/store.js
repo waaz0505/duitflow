@@ -1,3 +1,5 @@
+import { getMonthName, getCategoryDisplayName } from './i18n.js?v=14';
+
 const STORAGE_KEY_BASE = 'duitflow_state_v2';
 const PROFILES_KEY = 'duitflow_profiles_v1';
 
@@ -81,12 +83,12 @@ export function toISODate(date) {
 }
 
 export function formatMonthLabel(year, month, full = false) {
-  return `${full ? MALAY_MONTHS_FULL[month] : MALAY_MONTHS[month]} ${year}`;
+  return `${getMonthName(month, full)} ${year}`;
 }
 
 export function formatDateShort(isoDate) {
   const [y, m, d] = isoDate.split('-').map(Number);
-  return `${d} ${MALAY_MONTHS[m - 1]} ${y}`;
+  return `${d} ${getMonthName(m - 1, false)} ${y}`;
 }
 
 export function formatRM(amount, hide = false, showSign = false) {
@@ -144,7 +146,7 @@ function buildDemoState() {
     addTx(dm, 6, 'expense', 650, 'cat_rumah', 'w_bank', 'Ansuran Kereta', null, 'com_kereta');
     addTx(dm, 8, 'expense', 290 + idx * 25, 'cat_dapur', 'w_tng', 'Barang Dapur Lotus');
     addTx(dm, 11, 'expense', 180, 'cat_transport', 'w_tng', 'Petrol & Tol');
-    addTx(dm, 16, 'expense', 480 + idx * 40, 'cat_makan', 'w_tng', 'Makan Harian & Kopi');
+    addTx(dm, 16, 'expense', 480 + idx * 40, 'cat_makan', 'w_tng', 'Makan Tengah Hari');
     addTx(dm, 20, 'expense', 55, 'cat_langganan', 'w_aeon', 'Netflix & Spotify', null, 'com_sub');
     addTx(dm, 23, 'expense', 160 + idx * 30, 'cat_shopping', 'w_aeon', 'Keperluan Harian');
   });
@@ -152,17 +154,17 @@ function buildDemoState() {
   // Current month transactions up to today
   addTx(0, 1, 'income', 4600, 'cat_gaji', 'w_bank', 'Gaji Bulanan');
   addTx(0, 2, 'expense', 950, 'cat_rumah', 'w_bank', 'Sewa Rumah', null, 'com_sewa');
-  addTx(0, 3, 'transfer', 300, 'cat_lain_exp', 'w_bank', 'Topup TnG eWallet', 'w_tng');
-  addTx(0, Math.min(todayDay, 4), 'expense', 12.5, 'cat_makan', 'w_tng', 'Nasi Lemak & Kopi Ais');
-  addTx(0, Math.min(todayDay, 7), 'expense', 55, 'cat_transport', 'w_tng', 'Isi Minyak Petronas');
+  addTx(0, 3, 'transfer', 300, 'cat_lain_exp', 'w_bank', 'Pindahan TnG eWallet', 'w_tng');
+  addTx(0, Math.min(todayDay, 4), 'expense', 12.5, 'cat_makan', 'w_tng', 'Sarapan Pagi');
+  addTx(0, Math.min(todayDay, 7), 'expense', 55, 'cat_transport', 'w_tng', 'Petrol & Tol');
   if (todayDay >= 10) {
-    addTx(0, 10, 'expense', 215, 'cat_dapur', 'w_tng', 'Barang Dapur Mydin');
-    addTx(0, 12, 'income', 580, 'cat_bisnes', 'w_bank', 'Servis Freelance');
+    addTx(0, 10, 'expense', 215, 'cat_dapur', 'w_tng', 'Barangan Runcit');
+    addTx(0, 12, 'income', 580, 'cat_bisnes', 'w_bank', 'Perkhidmatan Perundingan');
   }
   if (todayDay >= 15) {
-    addTx(0, 15, 'expense', 84, 'cat_kesihatan', 'w_cash', 'Klinik & Ubat');
+    addTx(0, 15, 'expense', 84, 'cat_kesihatan', 'w_cash', 'Klinik & Perubatan');
   }
-  addTx(0, todayDay, 'expense', 18.9, 'cat_makan', 'w_tng', 'Makan Tengahari');
+  addTx(0, todayDay, 'expense', 18.9, 'cat_makan', 'w_tng', 'Makan Tengah Hari');
 
   return {
     theme: 'dark',
@@ -385,6 +387,20 @@ export function getMonthSummary(year, month) {
   return { income, expense, net, savingsRate, count: txs.length };
 }
 
+export function getPreviousMonthSummary(year, month, walletId = 'all') {
+  const prev = shiftMonth(year, month, -1);
+  const txs = getMonthTransactions(prev.year, prev.month).filter(
+    (tx) => walletId === 'all' || tx.walletId === walletId
+  );
+  let income = 0;
+  let expense = 0;
+  for (const tx of txs) {
+    if (tx.type === 'income') income += Number(tx.amount) || 0;
+    else if (tx.type === 'expense') expense += Number(tx.amount) || 0;
+  }
+  return { income, expense, net: income - expense };
+}
+
 export function getSixMonthTrend(year, month) {
   const result = [];
   for (let i = -5; i <= 0; i++) {
@@ -393,7 +409,7 @@ export function getSixMonthTrend(year, month) {
     result.push({
       year: mInfo.year,
       month: mInfo.month,
-      label: MALAY_MONTHS[mInfo.month],
+      label: getMonthName(mInfo.month, false),
       ...summary,
     });
   }
@@ -415,6 +431,7 @@ export function getCategoryBreakdown(year, month) {
       return {
         categoryId,
         name: cat.name,
+        displayName: getCategoryDisplayName(cat),
         icon: cat.icon,
         color: cat.color,
         amount,
@@ -443,6 +460,7 @@ export function getBudgetStatus(year, month) {
       return {
         categoryId,
         name: cat.name,
+        displayName: getCategoryDisplayName(cat),
         icon: cat.icon,
         color: cat.color,
         limit: numLimit,
@@ -453,6 +471,24 @@ export function getBudgetStatus(year, month) {
       };
     })
     .sort((a, b) => b.pct - a.pct);
+}
+
+export function getTotalBudgetOverview(year, month) {
+  const list = getBudgetStatus(year, month);
+  let totalLimit = 0;
+  let totalSpent = 0;
+  for (const b of list) {
+    totalLimit += b.limit;
+    totalSpent += b.spent;
+  }
+  const pct = totalLimit > 0 ? Math.round((totalSpent / totalLimit) * 100) : 0;
+  return {
+    totalLimit,
+    totalSpent,
+    remaining: totalLimit - totalSpent,
+    pct,
+    count: list.length,
+  };
 }
 
 export function getCommitmentsStatus(year, month) {
@@ -890,6 +926,7 @@ export function getRangeCategoryBreakdown(txs) {
       return {
         categoryId,
         name: cat.name,
+        displayName: getCategoryDisplayName(cat),
         icon: cat.icon,
         color: cat.color,
         amount,
@@ -988,7 +1025,7 @@ export function getFilteredSixMonthTrend(year, month, filters = {}) {
     result.push({
       year: mInfo.year,
       month: mInfo.month,
-      label: MALAY_MONTHS[mInfo.month],
+      label: getMonthName(mInfo.month, false),
       income,
       expense,
       net: income - expense,
