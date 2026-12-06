@@ -44,14 +44,14 @@ import {
   formatMonthLabel,
   formatDateShort,
   toISODate,
-} from './store.js?v=14';
-import { parseQuickInput } from './parser.js?v=14';
+} from './store.js?v=15';
+import { parseQuickInput } from './parser.js?v=15';
 import {
   renderCategoryDonutChart,
   renderCategoryList,
   renderSixMonthChart,
   renderMonthPaceChart,
-} from './charts.js?v=14';
+} from './charts.js?v=15';
 import {
   getSyncConfig,
   saveSyncConfig,
@@ -66,8 +66,8 @@ import {
   syncAllToSheet,
   pullFromSheet,
   buildExcelWorkbookXML,
-} from './sync.js?v=14';
-import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=14';
+} from './sync.js?v=15';
+import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=15';
 
 const now = new Date();
 const ui = {
@@ -379,7 +379,7 @@ function renderDashboard() {
             <span class="dot" style="background:${w.color};"></span>
             <span class="acc-chip-name">${esc(w.name)}</span>
           </div>
-          <div class="acc-chip-sub num">${esc(t('chart_out'))} ${formatRM(w.outflow, hideBalances)}</div>
+          <div class="acc-chip-sub num ${w.outflow > 0 ? 'text-expense' : ''}">${esc(t('chart_out'))} ${formatRM(w.outflow, hideBalances)}</div>
         </button>
       `).join('')}
     </div>
@@ -398,7 +398,7 @@ function renderDashboard() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${eyeSvg}</svg>
         </button>
       </div>
-      <div class="hero-value num">${formatRM(net, hideBalances, true)}</div>
+      <div class="hero-value num ${net > 0 ? 'is-income' : net < 0 ? 'is-expense' : ''}">${formatRM(net, hideBalances, true)}</div>
       <div class="hero-meta num">
         <span>${esc(t('avg_per_day', { amount: formatRM(avgPerDay, hideBalances) }))}</span>
         <span>${esc(t('records_count', { count: channelTxs.length }))}</span>
@@ -1192,7 +1192,7 @@ function openTransactionSheet(existingTx = null) {
       <form id="tx-form" class="form-stack">
         <div class="amount-box">
           <span class="amount-prefix">RM</span>
-          <input type="number" step="0.01" min="0.01" inputmode="decimal" class="amount-input-lg num" id="tx-amount" required value="${existingTx?.amount ? Number(existingTx.amount) : ''}" placeholder="0.00" />
+          <input type="number" step="0.01" min="0.01" inputmode="decimal" class="amount-input-lg num ${txType === 'income' ? 'text-income' : 'text-expense'}" id="tx-amount" required value="${existingTx?.amount ? Number(existingTx.amount) : ''}" placeholder="0.00" />
         </div>
 
         <div>
@@ -1269,6 +1269,8 @@ function openTransactionSheet(existingTx = null) {
       btn.addEventListener('click', () => {
         txType = btn.dataset.txType;
         sheet.querySelectorAll('[data-tx-type]').forEach((x) => x.classList.toggle('active', x.dataset.txType === txType));
+        amtInput.classList.toggle('text-income', txType === 'income');
+        amtInput.classList.toggle('text-expense', txType !== 'income');
         syncCategories();
       });
     });

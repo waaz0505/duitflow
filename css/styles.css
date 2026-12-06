@@ -98,11 +98,6 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.text-income { color: var(--income); }
-.text-expense { color: var(--expense); }
-.text-warning { color: var(--warning); }
-.text-muted { color: var(--text-muted); }
-
 .app-shell {
   width: 100%;
   max-width: 480px;
@@ -415,6 +410,9 @@ button {
   line-height: 1.15;
 }
 
+.hero-value.is-income { color: #4ADE80; }
+.hero-value.is-expense { color: #F87171; }
+
 .hero-meta {
   display: flex;
   align-items: center;
@@ -514,7 +512,6 @@ button {
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--text);
 }
 
 .kpi-delta {
@@ -1223,3 +1220,9 @@ button.list-row:active {
 .profile-btn:active {
   background: var(--surface-2);
 }
+
+/* Semantic color utilities placed last so they override component text colors */
+.text-income { color: var(--income); }
+.text-expense { color: var(--expense); }
+.text-warning { color: var(--warning); }
+.text-muted { color: var(--text-muted); }
