@@ -1,4 +1,4 @@
-import { getMonthName, getCategoryDisplayName } from './i18n.js?v=19';
+import { getMonthName, getCategoryDisplayName } from './i18n.js?v=20';
 
 const STORAGE_KEY_BASE = 'duitflow_state_v2';
 const PROFILES_KEY = 'duitflow_profiles_v1';
@@ -1154,13 +1154,14 @@ export function getFilteredSixMonthTrend(year, month, filters = {}) {
 }
 
 export function mergePulledTransactions(sheetRows = []) {
-  if (!Array.isArray(sheetRows) || !sheetRows.length) return { addedCount: 0 };
-  const existingIds = new Set(state.transactions.map((t) => String(t.id)));
+  if (!Array.isArray(sheetRows) || !sheetRows.length) return { addedCount: 0, updatedCount: 0 };
+  const existingMap = new Map(state.transactions.map((t) => [String(t.id), t]));
   let addedCount = 0;
+  let updatedCount = 0;
 
   for (const r of sheetRows) {
     const id = String(r.id || '').trim();
-    if (!id || existingIds.has(id)) continue;
+    if (!id) continue;
 
     const inc = Number(r.income || 0);
     const exp = Number(r.expense || 0);
@@ -1186,26 +1187,50 @@ export function mergePulledTransactions(sheetRows = []) {
       (w) => w.name.toLowerCase() === chName || chName.includes(w.name.toLowerCase())
     );
     const walletId = matchedWallet ? matchedWallet.id : state.wallets[0]?.id;
+    const date = String(r.date || '').slice(0, 10) || toISODate(new Date());
+    const note = String(r.note || '').trim();
 
-    state.transactions.push({
+    const existing = existingMap.get(id);
+    if (existing) {
+      if (
+        existing.type !== type
+        || Number(existing.amount) !== amount
+        || existing.categoryId !== categoryId
+        || existing.walletId !== walletId
+        || existing.date !== date
+        || (existing.note || '') !== note
+      ) {
+        existing.type = type;
+        existing.amount = amount;
+        existing.categoryId = categoryId;
+        existing.walletId = walletId;
+        existing.date = date;
+        existing.note = note;
+        updatedCount += 1;
+      }
+      continue;
+    }
+
+    const added = {
       id,
       type,
       amount,
       categoryId,
       walletId,
       toWalletId: null,
-      date: String(r.date || '').slice(0, 10) || toISODate(new Date()),
-      note: String(r.note || '').trim(),
+      date,
+      note,
       commitmentId: null,
       createdAt: Date.now(),
-    });
-    existingIds.add(id);
+    };
+    state.transactions.push(added);
+    existingMap.set(id, added);
     addedCount += 1;
   }
 
-  if (addedCount > 0) {
+  if (addedCount > 0 || updatedCount > 0) {
     state.transactions.sort((a, b) => (b.date.localeCompare(a.date)) || (b.createdAt - a.createdAt));
     saveState();
   }
-  return { addedCount };
+  return { addedCount, updatedCount };
 }

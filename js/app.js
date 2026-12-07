@@ -46,14 +46,14 @@ import {
   formatMonthLabel,
   formatDateShort,
   toISODate,
-} from './store.js?v=19';
-import { parseQuickInput } from './parser.js?v=19';
+} from './store.js?v=20';
+import { parseQuickInput } from './parser.js?v=20';
 import {
   renderCategoryDonutChart,
   renderCategoryList,
   renderSixMonthChart,
   renderMonthPaceChart,
-} from './charts.js?v=19';
+} from './charts.js?v=20';
 import {
   getSyncConfig,
   saveSyncConfig,
@@ -68,8 +68,11 @@ import {
   syncAllToSheet,
   pullFromSheet,
   buildExcelWorkbookXML,
-} from './sync.js?v=19';
-import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=19';
+} from './sync.js?v=20';
+import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=20';
+
+let isPullingSheet = false;
+let lastAutoPullAt = 0;
 
 const now = new Date();
 const ui = {
@@ -1059,7 +1062,14 @@ function renderSettings() {
   const autoToggle = appMain.querySelector('#sync-auto-toggle');
 
   urlInput?.addEventListener('change', () => {
-    saveSyncConfig({ sheetUrl: urlInput.value.trim() });
+    const newUrl = urlInput.value.trim();
+    const hadUrl = Boolean(getSyncConfig().sheetUrl);
+    if (!hadUrl && newUrl.startsWith('https://script.google.com/')) {
+      saveSyncConfig({ sheetUrl: newUrl, autoSync: true });
+      if (autoToggle) autoToggle.checked = true;
+    } else {
+      saveSyncConfig({ sheetUrl: newUrl });
+    }
     showToast(t('toast_url_saved'));
   });
 
@@ -1090,11 +1100,13 @@ function renderSettings() {
     const url = urlInput.value.trim();
     saveSyncConfig({ sheetUrl: url });
     try {
-      const { transactions, categories, wallets } = getState();
       showToast(t('toast_pushing_all'));
+      const pulled = await pullFromSheet(activeSheetTab);
+      mergePulledTransactions(pulled);
+      const { transactions, categories, wallets } = getState();
       const res = await syncAllToSheet(transactions, categories, wallets, activeSheetTab);
       showToast(t('toast_synced_tab', { count: res.count, tab: activeSheetTab }));
-      renderSettings();
+      render();
     } catch (err) {
       showToast(t('toast_sync_fail', { msg: err.message }));
     }
@@ -1745,21 +1757,38 @@ async function syncPullFromSheet(silent = false) {
     if (!silent) showToast(t('toast_pull_need_net'));
     return;
   }
+  if (isPullingSheet) return;
+  isPullingSheet = true;
   try {
     if (!silent) showToast(t('toast_pulling'));
     await flushSyncQueue();
     const sheetName = getSheetTabName(getActiveProfile().name);
     const rows = await pullFromSheet(sheetName);
-    const { addedCount } = mergePulledTransactions(rows);
-    if (addedCount > 0) {
+    const { addedCount, updatedCount } = mergePulledTransactions(rows);
+    if (addedCount > 0 || updatedCount > 0) {
       render();
-      showToast(t('toast_pulled_count', { count: addedCount }));
+      if (addedCount > 0) {
+        showToast(t('toast_pulled_count', { count: addedCount }));
+      } else if (!silent) {
+        showToast(t('toast_tx_updated'));
+      }
     } else if (!silent) {
       showToast(t('toast_pulled_latest'));
     }
   } catch (err) {
     if (!silent) showToast(t('toast_pull_fail', { msg: err.message }));
+  } finally {
+    isPullingSheet = false;
   }
+}
+
+function maybeAutoPull(force = false) {
+  const cfg = getSyncConfig();
+  if (!cfg.autoSync || !cfg.sheetUrl || !navigator.onLine) return;
+  const nowMs = Date.now();
+  if (!force && nowMs - lastAutoPullAt < 4000) return;
+  lastAutoPullAt = nowMs;
+  syncPullFromSheet(true);
 }
 
 function updateProfileHeader() {
@@ -1978,6 +2007,10 @@ if ('serviceWorker' in navigator && !isLocalHost) {
 
 setActiveSyncProfile(getActiveProfile().id);
 render();
-if (getSyncConfig().autoSync && getSyncConfig().sheetUrl && navigator.onLine) {
-  syncPullFromSheet(true);
-}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') maybeAutoPull();
+});
+window.addEventListener('pageshow', () => maybeAutoPull());
+window.addEventListener('focus', () => maybeAutoPull());
+window.addEventListener('online', () => maybeAutoPull(true));
+maybeAutoPull(true);

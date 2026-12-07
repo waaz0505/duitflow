@@ -526,7 +526,17 @@ export async function pullFromSheet(sheetName = 'Transaksi') {
   if (!syncConfig.sheetUrl) {
     throw new Error('Sila masukkan Web App URL Google Sheets dahulu.');
   }
-  const res = await postToAppsScript(syncConfig.sheetUrl, { action: 'pull_all', sheetName });
+  const sep = syncConfig.sheetUrl.includes('?') ? '&' : '?';
+  const getUrl = `${syncConfig.sheetUrl}${sep}action=pull_all&sheetName=${encodeURIComponent(sheetName)}&_t=${Date.now()}`;
+  let res;
+  try {
+    const resp = await fetch(getUrl, { method: 'GET', cache: 'no-store' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    res = await resp.json();
+    if (!res || !res.ok) throw new Error(res?.error || 'Respons tidak sah');
+  } catch {
+    res = await postToAppsScript(syncConfig.sheetUrl, { action: 'pull_all', sheetName });
+  }
   syncConfig.lastSyncAt = Date.now();
   persistSyncConfig();
   return Array.isArray(res.rows) ? res.rows : [];
