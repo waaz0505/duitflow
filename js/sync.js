@@ -530,7 +530,7 @@ export async function pullFromSheet(sheetName = 'Transaksi') {
   const getUrl = `${syncConfig.sheetUrl}${sep}action=pull_all&sheetName=${encodeURIComponent(sheetName)}&_t=${Date.now()}`;
   let res;
   try {
-    const resp = await fetch(getUrl, { method: 'GET', cache: 'no-store' });
+    const resp = await fetch(getUrl);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     res = await resp.json();
     if (!res || !res.ok) throw new Error(res?.error || 'Respons tidak sah');

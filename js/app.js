@@ -46,14 +46,14 @@ import {
   formatMonthLabel,
   formatDateShort,
   toISODate,
-} from './store.js?v=20';
-import { parseQuickInput } from './parser.js?v=20';
+} from './store.js?v=21';
+import { parseQuickInput } from './parser.js?v=21';
 import {
   renderCategoryDonutChart,
   renderCategoryList,
   renderSixMonthChart,
   renderMonthPaceChart,
-} from './charts.js?v=20';
+} from './charts.js?v=21';
 import {
   getSyncConfig,
   saveSyncConfig,
@@ -68,11 +68,12 @@ import {
   syncAllToSheet,
   pullFromSheet,
   buildExcelWorkbookXML,
-} from './sync.js?v=20';
-import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=20';
+} from './sync.js?v=21';
+import { getLang, setLang, t, getCategoryDisplayName } from './i18n.js?v=21';
 
 let isPullingSheet = false;
 let lastAutoPullAt = 0;
+let resumeFollowUpTimer = null;
 
 const now = new Date();
 const ui = {
@@ -110,7 +111,7 @@ function showToast(msg) {
   setTimeout(() => el.remove(), 2600);
 }
 
-function updateSyncPill() {
+function updateSyncPill(pulling = false) {
   if (!syncPill) return;
   const cfg = getSyncConfig();
   if (!cfg.sheetUrl) {
@@ -119,7 +120,10 @@ function updateSyncPill() {
   }
   syncPill.hidden = false;
   syncPill.title = t('sync_tooltip');
-  if (cfg.pendingQueue.length > 0) {
+  if (pulling || isPullingSheet) {
+    syncPill.className = 'sync-pill';
+    syncPill.textContent = `${t('sync_active')}...`;
+  } else if (cfg.pendingQueue.length > 0) {
     syncPill.className = 'sync-pill pending';
     syncPill.textContent = t('sync_pending', { count: cfg.pendingQueue.length });
   } else if (cfg.autoSync) {
@@ -131,7 +135,7 @@ function updateSyncPill() {
   }
 }
 
-onSyncChange(updateSyncPill);
+onSyncChange(() => updateSyncPill(false));
 
 function applyTheme() {
   const { theme } = getState();
@@ -173,6 +177,9 @@ function setActiveTab(tab) {
   });
   render();
   window.scrollTo({ top: 0, behavior: 'instant' });
+  if (tab === 'dashboard' || tab === 'money' || tab === 'analytics') {
+    maybeAutoPull(false, false);
+  }
 }
 
 function openSheet(title, bodyHtml, onMount) {
@@ -1759,6 +1766,7 @@ async function syncPullFromSheet(silent = false) {
   }
   if (isPullingSheet) return;
   isPullingSheet = true;
+  updateSyncPill(true);
   try {
     if (!silent) showToast(t('toast_pulling'));
     await flushSyncQueue();
@@ -1779,16 +1787,27 @@ async function syncPullFromSheet(silent = false) {
     if (!silent) showToast(t('toast_pull_fail', { msg: err.message }));
   } finally {
     isPullingSheet = false;
+    updateSyncPill(false);
   }
 }
 
-function maybeAutoPull(force = false) {
+function maybeAutoPull(force = false, scheduleFollowUp = false) {
   const cfg = getSyncConfig();
-  if (!cfg.autoSync || !cfg.sheetUrl || !navigator.onLine) return;
+  if (!cfg.sheetUrl || !navigator.onLine) return;
   const nowMs = Date.now();
-  if (!force && nowMs - lastAutoPullAt < 4000) return;
-  lastAutoPullAt = nowMs;
-  syncPullFromSheet(true);
+  if (force || nowMs - lastAutoPullAt >= 3000) {
+    lastAutoPullAt = nowMs;
+    syncPullFromSheet(true);
+  }
+  if (scheduleFollowUp) {
+    clearTimeout(resumeFollowUpTimer);
+    resumeFollowUpTimer = setTimeout(() => {
+      if (document.visibilityState === 'visible') {
+        lastAutoPullAt = Date.now();
+        syncPullFromSheet(true);
+      }
+    }, 4000);
+  }
 }
 
 function updateProfileHeader() {
@@ -2008,9 +2027,14 @@ if ('serviceWorker' in navigator && !isLocalHost) {
 setActiveSyncProfile(getActiveProfile().id);
 render();
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') maybeAutoPull();
+  if (document.visibilityState === 'visible') maybeAutoPull(false, true);
 });
-window.addEventListener('pageshow', () => maybeAutoPull());
-window.addEventListener('focus', () => maybeAutoPull());
-window.addEventListener('online', () => maybeAutoPull(true));
-maybeAutoPull(true);
+window.addEventListener('pageshow', () => maybeAutoPull(false, true));
+window.addEventListener('focus', () => maybeAutoPull(false, true));
+window.addEventListener('online', () => maybeAutoPull(true, false));
+setInterval(() => {
+  if (document.visibilityState === 'visible') {
+    maybeAutoPull(false, false);
+  }
+}, 12000);
+maybeAutoPull(true, false);
